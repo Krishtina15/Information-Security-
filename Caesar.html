@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1: Caesar Cipher (Bitwise)</title>
+<style>
+:root{--bg:#eefaf7;--card:#ffffff;--ink:#12302b;--mute:#4d7a72;--line:#c3e6df;--acc:#0f766e;--accInk:#ffffff;--bit1:#0f766e;--bit0:#9cc9c2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 6px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+label{display:block;font-weight:bold;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-weight:bold;padding:9px 16px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--accInk);cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+.out{margin-top:14px;padding:10px;border:1px dashed var(--line);border-radius:6px;word-break:break-all;font-family:Consolas,Menlo,monospace;min-height:2.6em}
+.out b{font-family:Georgia,serif;display:block;font-size:.85rem;color:var(--mute)}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;font-family:Consolas,Menlo,monospace;font-size:.85rem;width:100%}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
+th{font-family:Georgia,serif;color:var(--mute)}
+.b1{color:var(--bit1);font-weight:bold}.b0{color:var(--bit0)}
+.note{color:var(--mute);font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Question 1: Caesar Cipher (Bitwise)</h1>
+<section>
+<p class="note">Steps: remove all whitespace, convert each letter to its ASCII code, write it as 8 bits, then shift it by the key using bitwise operations (XOR, AND, shift-left) in a binary adder, modulo 256.</p>
+<label for="ctext">Text</label>
+<textarea id="ctext" rows="2">Hello World</textarea>
+<label for="ckey">Shift key (0 to 255)</label>
+<input id="ckey" type="number" min="0" max="255" value="3">
+<div class="row">
+<button id="cenc">Encrypt</button>
+<button id="cdec" class="alt">Decrypt</button>
+</div>
+<div class="out" id="cout"></div>
+<div class="scroll"><table id="ctable"></table></div>
+<p class="note">Encrypted bytes can be non-printable characters, so the result is shown as 8-bit binary and hex. To decrypt, paste the binary or hex output into Text and press Decrypt.</p>
+</section>
+</main>
+
+<script>
+var $ = function(i){ return document.getElementById(i); };
+
+function addBits(a, b){
+  while (b !== 0){
+    var carry = (a & b) << 1;
+    a = (a ^ b) & 0xFF;
+    b = carry & 0xFF;
+  }
+  return a & 0xFF;
+}
+
+function subBits(a, b){
+  return addBits(a, addBits((~b) & 0xFF, 1));
+}
+function toBits(n){
+  var s = "";
+  for (var i = 7; i >= 0; i--) s += ((n >> i) & 1);
+  return s;
+}
+function colour(bits){
+  return bits.split("").map(function(c){ return '<span class="b' + c + '">' + c + '</span>'; }).join("");
+}
+function hex(n){ return ("0" + n.toString(16)).slice(-2).toUpperCase(); }
+function esc(s){
+  return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; });
+}
+
+function parseInput(raw){
+  var t = raw.replace(/\s+/g, "");                      
+  if (t.length >= 8 && t.length % 8 === 0 && /^[01]+$/.test(t)){
+    var a = [];
+    for (var i = 0; i < t.length; i += 8) a.push(parseInt(t.substr(i, 8), 2));
+    return a;
+  }
+  if (t.length >= 2 && t.length % 2 === 0 && /^[0-9A-Fa-f]+$/.test(t) && /[A-Fa-f]/.test(t) && raw.indexOf(" ") > -1){
+    var h = [];
+    for (var j = 0; j < t.length; j += 2) h.push(parseInt(t.substr(j, 2), 16));
+    return h;
+  }
+  var codes = [];
+  for (var k = 0; k < t.length; k++) codes.push(t.charCodeAt(k) & 0xFF);   // step 2: letters to ASCII
+  return codes;
+}
+
+function caesar(decrypt){
+  var key = parseInt($("ckey").value, 10);
+  if (isNaN(key) || key < 0 || key > 255){
+    $("cout").textContent = "Enter a key between 0 and 255.";
+    $("ctable").innerHTML = "";
+    return;
+  }
+  var codes = parseInput($("ctext").value);
+  if (!codes.length){
+    $("cout").textContent = "Type some text first.";
+    $("ctable").innerHTML = "";
+    return;
+  }
+  var rows = '<tr><th>In</th><th>ASCII</th><th>Input bits</th><th>Key bits</th><th>Output bits</th><th>Out</th></tr>';
+  var outCodes = [];
+  codes.forEach(function(c){
+    var r = decrypt ? subBits(c, key) : addBits(c, key);
+    outCodes.push(r);
+    var ch = (c > 32 && c < 127) ? String.fromCharCode(c) : "·";
+    rows += '<tr><td>' + esc(ch) + '</td><td>' + c + '</td><td>' + colour(toBits(c)) +
+            '</td><td>' + colour(toBits(key)) + '</td><td>' + colour(toBits(r)) + '</td><td>' + r + '</td></tr>';
+  });
+  $("ctable").innerHTML = rows;
+  var printable = outCodes.every(function(x){ return x >= 32 && x < 127; });
+  var txt = printable ? String.fromCharCode.apply(null, outCodes) : "(contains non-printable characters)";
+  $("cout").innerHTML = '<b>' + (decrypt ? 'Decrypted' : 'Encrypted') + ' text</b>' + esc(txt) +
+    '<b>Binary</b>' + outCodes.map(toBits).join(" ") +
+    '<b>Hex</b>' + outCodes.map(hex).join(" ");
+}
+
+$("cenc").onclick = function(){ caesar(false); };
+$("cdec").onclick = function(){ caesar(true); };
+</script>
+</body>
+</html>

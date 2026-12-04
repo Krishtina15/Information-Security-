@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q2: Railfence Cipher (2 rows)</title>
+<style>
+:root{--bg:#eefaf7;--card:#ffffff;--ink:#12302b;--mute:#4d7a72;--line:#c3e6df;--acc:#0f766e;--accInk:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 6px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+label{display:block;font-weight:bold;margin:12px 0 4px}
+textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-weight:bold;padding:9px 16px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--accInk);cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+.out{margin-top:14px;padding:10px;border:1px dashed var(--line);border-radius:6px;word-break:break-all;font-family:Consolas,Menlo,monospace;min-height:2.6em}
+.out b{font-family:Georgia,serif;display:block;font-size:.85rem;color:var(--mute)}
+.rails{font-family:Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;margin-top:12px;padding:10px;background:var(--bg);border-radius:6px}
+.note{color:var(--mute);font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Question 2: Railfence Cipher (2 rows)</h1>
+<section>
+<p class="note">Write the text in a zigzag over 2 rails. Read the top rail first, then the bottom rail.</p>
+<label for="rtext">Text</label>
+<textarea id="rtext" rows="2">WE ARE DISCOVERED</textarea>
+<div class="row">
+<button id="renc">Encrypt</button>
+<button id="rdec" class="alt">Decrypt</button>
+</div>
+<div class="out" id="rout"></div>
+<div class="rails" id="rrails"></div>
+</section>
+</main>
+
+<script>
+var $ = function(i){ return document.getElementById(i); };
+
+function esc(s){
+  return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; });
+}
+
+function railEnc(s){
+  var top = "", bot = "";
+  for (var i = 0; i < s.length; i++){
+    if (i % 2 === 0) top += s[i];
+    else bot += s[i];
+  }
+  return { top: top, bot: bot, res: top + bot };
+}
+
+function railDec(s){
+  var n = s.length, t = Math.ceil(n / 2);
+  var top = s.slice(0, t), bot = s.slice(t), res = "";
+  for (var i = 0; i < n; i++){
+    res += (i % 2 === 0) ? top[i / 2] : bot[(i - 1) / 2];
+  }
+  return res;
+}
+
+function rail(decrypt){
+  var s = $("rtext").value.replace(/\s+/g, "");         
+  if (!s){
+    $("rout").textContent = "Type some text first.";
+    $("rrails").textContent = "";
+    return;
+  }
+  if (!decrypt){
+    var e = railEnc(s), a = "", b = "";
+    for (var i = 0; i < s.length; i++){
+      if (i % 2 === 0){ a += s[i]; b += " "; }
+      else { a += " "; b += s[i]; }
+      a += " "; b += " ";
+    }
+    $("rrails").textContent = "Rail 1: " + a.replace(/\s+$/, "") + "\nRail 2: " + b.replace(/\s+$/, "");
+    $("rout").innerHTML = '<b>Cipher text</b>' + esc(e.res) +
+      '<b>Rail 1 + Rail 2</b>' + esc(e.top) + ' + ' + esc(e.bot);
+  } else {
+    $("rrails").textContent = "Cipher text split in two halves,\nthen read alternately: rail 1, rail 2, rail 1, rail 2...";
+    $("rout").innerHTML = '<b>Plain text</b>' + esc(railDec(s));
+  }
+}
+
+$("renc").onclick = function(){ rail(false); };
+$("rdec").onclick = function(){ rail(true); };
+</script>
+</body>
+</html>
